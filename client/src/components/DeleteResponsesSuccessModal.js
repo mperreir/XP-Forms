@@ -16,7 +16,7 @@ const DeleteResponsesSuccessModal = ({ isOpen, title, message, onClose }) => {
         <div className={styles.modalActions}>
           {/* Ferme la modale au clic (le parent gère le changement de isOpen) */}
           <button onClick={onClose} className={styles.closeButton}>
-            Annuler
+            Fermer
           </button>
         </div>
       </div>
