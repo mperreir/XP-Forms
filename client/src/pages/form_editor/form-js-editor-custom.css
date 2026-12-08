@@ -1,0 +1,58 @@
+/* Personnalisations du projet par-dessus la feuille officielle form-js-editor.css.
+   À conserver lors des mises à jour de form-js : seul form-js-editor.css est remplacé. */
+
+#form-editor {
+  height: 900px !important;
+}
+
+.fjs-palette-container .fjs-palette-field {
+  padding: 0 !important;
+  white-space: normal !important;
+  justify-content: unset !important;
+  align-items: unset !important;
+  flex-direction: column !important;
+  border-bottom: none !important;
+}
+
+.fjs-powered-by {
+  display: none !important;
+}
+
+.custom-copy-btn {
+  background: var(--color-context-pad-item-background, transparent);
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.custom-copy-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: var(--color-context-pad-item-fill, currentColor);
+}
+
+.custom-copy-btn:hover svg {
+  fill: var(--color-context-pad-item-hover-fill, var(--color-blue-219-100-53));
+}
+
+.custom-copy-btn:focus {
+  outline: 2px solid var(--cds-focus, var(--color-blue-205-100-50));
+  outline-offset: 2px;
+}
+
+.fjs-editor-container {
+  padding-left: 1em;
+  border-left: none !important;
+  border-top: none !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+.fjs-editor-container.fjs-container {
+  border-top: none !important;
+}

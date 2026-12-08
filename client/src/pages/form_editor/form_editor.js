@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { FormEditor as BPMNFormEditor } from "@bpmn-io/form-js-editor";
 import Modal from "../../components/Modal";
 import './form-js-editor.css';
+import './form-js-editor-custom.css';
 import styles from "./form_editor.module.css";
 import { useTranslation } from 'react-i18next';
 
