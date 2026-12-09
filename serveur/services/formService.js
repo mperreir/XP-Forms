@@ -5,6 +5,13 @@ const { json } = require("express");
 const db = require("../base_de_donnee/db");
 const { v4: uuidv4 } = require('uuid');
 
+const run =(sql, params = [])=>
+  new Promise((resolve, reject)=>{
+    db.run(sql, params, function (err) {
+      if(err) reject (err);
+      else resolve(this);
+    });
+  });
 // Met à plat tous les composants d'un schéma, y compris ceux imbriqués dans des groupes ou des colonnes
 const flattenComponents = (components) => {
   const flat = [];
@@ -26,58 +33,38 @@ const flattenComponents = (components) => {
       }
     });
   };
-
   recurse(components);
   return flat;
 };
 
-// Enregistre un nouveau formulaire et chacun de ses composants, dans une transaction
-const saveForm = (id, title, json_data, group_id = null) => {
-  return new Promise((resolve, reject) => {
-    const components = json_data.components || [];
-    const flatComponents = flattenComponents(components);
-    db.run("BEGIN TRANSACTION", (err) => {
-      if (err) return reject(err);
+// Enregistre un formulaire et ses composants dans une transaction
+const saveForm = async (id, title, json_data, group_id = null) => {
+  const flatComponents = flattenComponents(json_data.components || []);
 
-      // 1. Insertion du formulaire lui-même (schéma stocké en JSON)
-      db.run(
-        "INSERT INTO forms (id, title, json_data, group_id) VALUES (?, ?, ?, ?)",
-        [id, title, JSON.stringify(json_data), group_id],
-        (err) => {
-          if (err) {
-            db.run("ROLLBACK");
-            return reject(err);
-          }
+  await run("BEGIN TRANSACTION");
+  try {
+    await run(
+      "INSERT INTO forms (id, title, json_data, group_id) VALUES (?, ?, ?, ?)",
+      [id, title, JSON.stringify(json_data), group_id]
+    );
 
-          // 2. Insertion de chaque composant (liste à plat)
-          // boucle sur tous les composants flattenés
-          let hasError = false;
-          flatComponents.forEach((c) => {
-            if (hasError) return;
-
-            const label = c.label || c.dateLabel || "";
-            db.run(
-              "INSERT INTO components (id, form_id, label, type, key_name, layout) VALUES (?, ?, ?, ?, ?, ?)",
-              [c.id, id, label, c.type, c.key || "", JSON.stringify(c.layout)],
-              (err) => {
-                if (err) {
-                  hasError = true;
-                  db.run("ROLLBACK");
-                  return reject(err);
-                }
-              }
-            );
-          });
-          // 3. Validation de la transaction
-          db.run("COMMIT", (err) => {
-            if (err) return reject(err);
-            resolve("Formulaire et composants enregistrés !");
-          });
-        }
+    // On attend chaque insertion avant de passer à la suivante
+    for (const c of flatComponents) {
+      await run(
+        "INSERT INTO components (id, form_id, label, type, key_name, layout) VALUES (?, ?, ?, ?, ?, ?)",
+        [c.id, id, c.label || c.dateLabel || "", c.type || "text", c.key || "", JSON.stringify(c.layout || {})]
       );
-    });
-  });
+    }
+
+    // Le COMMIT n'arrive qu'une fois toutes les insertions terminées
+    await run("COMMIT");
+    return "Formulaire et composants enregistrés !";
+  } catch (err) {
+    await run("ROLLBACK").catch(() => {}); // on annule tout en cas d'erreur
+    throw err;
+  }
 };
+
 
 // Renvoie tous les formulaires, avec le nom de leur groupe (s'ils en ont un)
 const getAllForms = () => {
@@ -206,45 +193,22 @@ const updateForm = (id, title, json_data) => {
   });
 };
 
-
-
-
-// Supprime un formulaire ; s'il a des réponses, elles sont supprimées avec lui (dans une transaction)
-const deleteForm = (id) => {
-  return new Promise((resolve, reject) => {
-    db.get("SELECT COUNT(*) AS total FROM responses WHERE form_id = ?", [id], (err, row) => {
-      if (err) return reject(err);
-
-      const total = parseInt(row.total);
-      if (total > 0) {
-        // Avec des réponses : on supprime d'abord les réponses, puis le formulaire
-        db.run("BEGIN TRANSACTION", (err) => {
-          if (err) return reject(err);
-
-          db.run("DELETE FROM responses WHERE form_id = ?", [id], (err) => {
-            if (err) return reject(err);
-
-            db.run("DELETE FROM forms WHERE id = ?", [id], (err) => {
-              if (err) return reject(err);
-
-              db.run("COMMIT", (err) => {
-                if (err) return reject(err);
-                resolve("Formulaire et réponses supprimés avec succès !");
-              });
-            });
-          });
-        });
-      } else {
-        // Sans réponse : suppression directe
-        db.run("DELETE FROM forms WHERE id = ?", [id], (err) => {
-          if (err) return reject(err);
-          resolve("Formulaire supprimé avec succès !");
-        });
-      }
-    });
-  });
+// Supprime un formulaire (et ses réponses) dans une transaction
+const deleteForm = async (id) => {
+  await run("BEGIN TRANSACTION");
+  try {
+    const res = await run("DELETE FROM responses WHERE form_id = ?", [id]);
+    await run("DELETE FROM components WHERE form_id = ?", [id]);
+    await run("DELETE FROM forms WHERE id = ?", [id]);
+    await run("COMMIT");
+    return res.changes > 0
+      ? "Formulaire et réponses supprimés avec succès !"
+      : "Formulaire supprimé avec succès !";
+  } catch (err) {
+    await run("ROLLBACK").catch(() => {}); // annule si une des suppressions échoue
+    throw err;
+  }
 };
-
 
 // Service function to duplicate a form
 // Duplique un formulaire : nouveaux ids pour le formulaire et tous ses composants, titre suffixé "(copy)"
