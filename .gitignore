@@ -25,3 +25,4 @@ serveur/base_de_donnee/bd.db
 
 node_modules/
 serveur/node_modules/
+client/public/images/
