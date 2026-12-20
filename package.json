@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
+    "@bpmn-io/form-js": "2.2.1",
     "concurrently": "^10.0.7"
   },
   "scripts": {

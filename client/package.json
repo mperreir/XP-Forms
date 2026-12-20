@@ -4,6 +4,7 @@
   "proxy": "http://localhost:3001",
   "private": true,
   "dependencies": {
+    "@bpmn-io/form-js": "2.2.1",
     "@bpmn-io/form-js-editor": "^2.2.2",
     "@bpmn-io/form-js-playground": "^2.2.2",
     "@bpmn-io/form-js-viewer": "^2.2.1",

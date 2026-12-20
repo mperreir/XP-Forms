@@ -146,25 +146,14 @@ const exportForm = async (req, res) => {
 const importForm = async (req, res) => {
   const { title, json_data } = req.body;
 
-  // Génère un id de formulaire aléatoire (du type "Form_a1b2c3d4")
-  const generateUniqueFormId = () => {
-    return new Promise((resolve, reject) => {
-      const tryGenerate = () => {
-        const newId = `Form_${Math.random().toString(36).slice(2, 10)}`;
-        // Vérifie si l'id existe déjà en interrogeant l'API
-        fetch(`/api/forms/${newId}`)
-          .then((row) => {
-            return tryGenerate();
-          })
-          .catch((err) => {
-            return reject(err);
-          });
-        resolve(newId);
-      };
-      tryGenerate();
-    });
+    // Tire un id au hasard et recommence tant qu'il existe déjà en base
+  const generateUniqueFormId = async () => {
+    let newId;
+    do {
+      newId = `Form_${Math.random().toString(36).slice(2, 10)}`;
+    } while (await formService.formExists(newId));
+    return newId;
   };
-
   // Si le titre existe déjà, on ajoute un numéro : "Titre (1)", "Titre (2)"...
   const generateUniqueTitle = async (baseTitle) => {
     const allForms = await formService.getAllForms();

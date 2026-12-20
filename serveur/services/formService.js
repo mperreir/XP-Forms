@@ -82,7 +82,15 @@ const getAllForms = () => {
   });
 };
 
-
+// Indique si un formulaire existe déjà avec cet id
+const formExists = (id) => {
+  return new Promise((resolve, reject) => {
+    db.get("SELECT 1 FROM forms WHERE id = ?", [id], (err, row) => {
+      if (err) return reject(err);
+      resolve(!!row);
+    });
+  });
+};
 // Renvoie un formulaire (schéma déjà converti de JSON en objet) ou une erreur "non trouvé"
 const getFormById = (id) => {
   return new Promise((resolve, reject) => {
@@ -440,4 +448,5 @@ module.exports = {
   duplicateForm,
   moveForm,
   exportForm,
+  formExists,
 };
