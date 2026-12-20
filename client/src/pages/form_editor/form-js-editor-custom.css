@@ -2,7 +2,7 @@
    À conserver lors des mises à jour de form-js : seul form-js-editor.css est remplacé. */
 
 #form-editor {
-  height: 900px !important;
+  height: max(700px, calc(100vh - 200px)) !important;
 }
 
 .fjs-palette-container .fjs-palette-field {
@@ -37,11 +37,11 @@
 }
 
 .custom-copy-btn:hover svg {
-  fill: var(--color-context-pad-item-hover-fill, var(--color-blue-219-100-53));
+  fill: var(--color-context-pad-item-hover-fill, hsl(219, 100%, 53%));
 }
 
 .custom-copy-btn:focus {
-  outline: 2px solid var(--cds-focus, var(--color-blue-205-100-50));
+  outline: 2px solid var(--bio-focus, hsl(205, 100%, 50%));
   outline-offset: 2px;
 }
 

@@ -183,12 +183,12 @@ button:disabled:hover {
 }
 
 @media (min-width: 2000px) {
-  body {
+  .formViewerContainer {
     zoom: 1.1;
   }
 }
 @media (min-width: 3500px) {
-  body {
+  .formViewerContainer {
     zoom: 1.9;
   }
 }
