@@ -36,7 +36,7 @@ const saveResponse = (form_id, user_id, component_id, value) => {
   return new Promise((resolve, reject) => {
     // Check if the component is a checklist and handle accordingly
     // On regarde d'abord le type du composant, car les cases à cocher ont un format particulier
-    db.get("SELECT type FROM components WHERE id = ?", [component_id], (err, row) => {
+    db.get("SELECT type FROM components WHERE id = ? AND form_id = ?", [component_id, form_id], (err, row) => {
       if (err) {
         return reject(new Error("Erreur lors de la vérification du type de composant : " + err.message));
       }
@@ -44,7 +44,7 @@ const saveResponse = (form_id, user_id, component_id, value) => {
       // Properly format checklist values as comma-separated strings
       // Une checklist renvoie un tableau : on le stocke sous forme de texte séparé par des virgules
       let formattedValue = value;
-      if (row && row.type === "checklist" && Array.isArray(value)) {
+      if (Array.isArray(value)) {
         formattedValue = value.join(",");
       }
       
@@ -78,7 +78,7 @@ const getResponses = (form_id) => {
     db.all(
       `SELECT r.user_id, c.label AS question, r.value AS answer
        FROM responses r
-       JOIN components c ON r.component_id = c.id
+       JOIN components c ON r.component_id = c.id AND r.form_id = c.form_id
        WHERE r.form_id = ?
        ORDER BY r.submitted_at DESC`,
       [form_id],
@@ -98,20 +98,27 @@ const getResponses = (form_id) => {
   });
 };
 
-
+const convertirValeur = (type, value) => {
+  if (type === "checkbox") return value === "1";
+  if (type === "checklist" || type === "taglist") return value ? value.split(",") : [];
+  return value;
+};
 // Renvoie les réponses d'un participant : [{ component_key, value }]
 // (sert à pré-remplir le formulaire dans le viewer)
 const getParticipantResponses = (form_id, user_id) => {
   return new Promise((resolve, reject) => {
     db.all(
-      `SELECT c.key_name AS component_key, r.value AS value
+      `SELECT c.key_name AS component_key, c.type AS type, r.value AS value
        FROM responses r
-       JOIN components c ON r.component_id = c.id
+       JOIN components c ON r.component_id = c.id AND r.form_id = c.form_id
        WHERE r.form_id = ? AND r.user_id = ?`,
       [form_id, user_id],
       (err, rows) => {
         if (err) return reject(new Error("Erreur récupération des réponses du participant : " + err.message));
-        resolve(rows);
+        resolve(rows.map((row) => ({
+          component_key: row.component_key,
+          value: convertirValeur(row.type, row.value)
+        })));
       }
     );
   });

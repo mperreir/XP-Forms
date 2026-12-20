@@ -217,29 +217,37 @@ const deleteForm = (id) => {
 
       const total = parseInt(row.total);
       if (total > 0) {
-        // Avec des réponses : on supprime d'abord les réponses, puis le formulaire
+        // Chemin 1 : le formulaire a des réponses
         db.run("BEGIN TRANSACTION", (err) => {
           if (err) return reject(err);
 
           db.run("DELETE FROM responses WHERE form_id = ?", [id], (err) => {
             if (err) return reject(err);
 
-            db.run("DELETE FROM forms WHERE id = ?", [id], (err) => {
+            db.run("DELETE FROM components WHERE form_id = ?", [id], (err) => { // AJOUT
               if (err) return reject(err);
 
-              db.run("COMMIT", (err) => {
+              db.run("DELETE FROM forms WHERE id = ?", [id], (err) => {
                 if (err) return reject(err);
-                resolve("Formulaire et réponses supprimés avec succès !");
+
+                db.run("COMMIT", (err) => {
+                  if (err) return reject(err);
+                  resolve("Formulaire et réponses supprimés avec succès !");
+                });
               });
-            });
+            }); // FIN AJOUT
           });
         });
       } else {
-        // Sans réponse : suppression directe
-        db.run("DELETE FROM forms WHERE id = ?", [id], (err) => {
+        // Chemin 2 : le formulaire n'a pas de réponses
+        db.run("DELETE FROM components WHERE form_id = ?", [id], (err) => { // AJOUT
           if (err) return reject(err);
-          resolve("Formulaire supprimé avec succès !");
-        });
+
+          db.run("DELETE FROM forms WHERE id = ?", [id], (err) => {
+            if (err) return reject(err);
+            resolve("Formulaire supprimé avec succès !");
+          });
+        }); // FIN AJOUT
       }
     });
   });
@@ -307,6 +315,7 @@ const duplicateForm = async (formId, newgroupId = null) => {
       generateUniqueFormId()
         .then((newFormId) => {
           const newTitle = `${form.title} (copy)`;
+          newFormJson.id = newFormId;
           const jsonDataString = JSON.stringify(newFormJson);
 
           // Insertion de la copie du formulaire (même groupe que l'original par défaut)
