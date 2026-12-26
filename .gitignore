@@ -1,5 +1,4 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
 # dependencies
 /.pnp
 .pnp.js
@@ -25,3 +24,4 @@ serveur/base_de_donnee/bd.db
 
 node_modules/
 serveur/node_modules/
+client/public/images/

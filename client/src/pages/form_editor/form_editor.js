@@ -340,7 +340,10 @@ const FormEditor = () => {
       });
       if (response.ok) {
         setIsModified(false);
-        showNotification(isEditing ? t("Form updated!") : t("Form saved!"), "success");
+        //Redirection directe vers l'accueil, avec le message de cornfirmation
+        navigate("/accueil", {
+          state: {message: isEditing ? t("Form updated") : t("Form saved")},
+        });
       } else {
         showNotification(t("Error while saving."), "error");
       }
