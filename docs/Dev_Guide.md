@@ -42,7 +42,7 @@ Ptrans/
 
 La base de données de la plateforme contient **cinq tables** :
 * **`forms`** : enregistre les différents formulaires créés. Chaque formulaire possède un identifiant unique, un titre, un schéma JSON (stockant sa structure), une date et heure de création, une date et heure de dernière modification, et peut être rattaché à un groupe via `group_id`.
-* **`components`** : contient les composants (widgets) de chaque formulaire. Chaque composant a un identifiant, est associé à un formulaire (`form_id`), possède un label, un type, une action (ex : submit pour un bouton), un `key_name` et un `layout` (décrivant sa position dans le formulaire).
+* **`components`** : contient les composants (widgets) de chaque formulaire. Chaque composant a un identifiant, unique seulement en combinaison avec le formulaire auquel il est associé (form_id), possède un label, un type, une action (ex : submit pour un bouton), un `key_name` et un `layout` (décrivant sa position dans le formulaire).
 * **`responses`** : enregistre les réponses des participants aux questions des formulaires. Chaque réponse a un identifiant unique, est liée à un formulaire (`form_id`), à un composant (`component_id`), à un participant (`user_id`), contient la valeur saisie et la date/heure d’enregistrement.
 * **`settings`** : stocke des paramètres globaux de la plateforme sous forme de paires clé/valeur (par exemple, l’id du participant par défaut).
 * **`groups`** : permet de regrouper des formulaires par projet ou catégorie. Chaque groupe possède un identifiant unique, un nom, une date de création et de dernière modification.
@@ -77,6 +77,42 @@ Ce schéma est une représentation du formulaire, de ses composants, de leur mis
     "type":"default","id":"Form_1ptsvm8","schemaVersion":18}
 ```
 
+### Identifiants et intégrité des données
+
+#### Identifiants des formulaires et des composants
+Deux identifiants coexistent : celui du formulaire (`Form_xxxx`) et celui de chaque composant (`Field_xxxx`). Un composant n'est unique que par le couple `id` + `form_id` : deux formulaires peuvent avoir des composants de même ID, par exemple après un import. Toute requête qui cherche un composant doit donc utiliser les deux :
+
+```sql
+JOIN components c ON r.component_id = c.id AND r.form_id = c.form_id
+```
+
+L'ID d'un formulaire est stocké à deux endroits, qui doivent être égaux : la colonne `forms.id` et le champ `id` du JSON (`json_data.id`). Lors d'une duplication (`duplicateForm`), le nouvel ID doit être écrit dans le JSON avant `JSON.stringify`.
+
+Lors d'un import, les ID des composants sont conservés. L'ID du formulaire est tiré au hasard par `generateUniqueFormId`, qui recommence tant que `formExists` le trouve en base.
+
+#### Suppression d'un formulaire
+`bd.sql` déclare `ON DELETE CASCADE` sur `components`, mais SQLite ignore les clés étrangères tant que `PRAGMA foreign_keys = ON` n'est pas exécuté, ce qui n'est pas fait. `deleteForm` supprime donc explicitement, dans cet ordre : les réponses, les composants, puis le formulaire.
+
+#### Enregistrement d'un formulaire
+`saveForm` s'exécute dans une transaction : chaque insertion est attendue avant la suivante, le `COMMIT` n'arrive qu'à la fin et une erreur déclenche un `ROLLBACK`. L'enregistrement est tout ou rien.
+
+#### Maintenance d'une base existante
+Les commandes suivantes se lancent depuis le dossier `serveur`.
+
+**Composants orphelins.** Une base existante peut contenir des composants de formulaires supprimés. Pour les effacer, arrêter le serveur et sauvegarder la base, puis lancer :
+
+```bash
+node -e "require('./base_de_donnee/db').run('DELETE FROM components WHERE form_id NOT IN (SELECT id FROM forms)', function (e) { console.log(e || this.changes + ' composants supprimes') })"
+```
+
+**Copies dont le JSON garde l'ancien ID.** Pour les repérer (résultat attendu : `0 incoherent(s) []`) :
+
+```bash
+node -e "require('./base_de_donnee/db').all('SELECT id, title, json_data FROM forms', (e, r) => { if (e) return console.log(e); const d = r.filter(f => JSON.parse(f.json_data).id !== f.id); console.log(d.length + ' incoherent(s)', d.map(f => f.id + ' ' + f.title)) })"
+```
+
+Elles se réparent en les ouvrant avec **Modifier**, puis **Mettre à jour**.
+
 ## API Routes (Backend)
 
 ### Organisation du code 
@@ -98,7 +134,7 @@ L’implémentation back-end est organisée en plusieurs couches pour assurer la
 | `GET`   | `/api/forms/:id/has-responses`| Vérifier si un formulaire a déjà des réponses |
 | `PUT`   | `/api/forms/:id`             | Mettre à jour un formulaire existant |
 | `PUT`   | `/api/forms/:id/move`        | Déplacer un formulaire (usage interne ou pour migration) |
-| `DELETE`| `/api/forms/:id`             | Supprimer un formulaire (et ses réponses associées) |
+| `DELETE`| `/api/forms/:id`             | Supprimer un formulaire (avec ses réponses et ses composants) |
 | `POST`  | `/api/forms/:id/duplicate`   | Dupliquer un formulaire existant |
 | `GET`   | `/api/forms/:id/export/:responses` | Exporter un formulaire avec ou sans ses réponses |
 | `POST`  | `/api/import-form`           | Importer un formulaire à partir d'un fichier |

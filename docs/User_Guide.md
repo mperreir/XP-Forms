@@ -56,6 +56,8 @@ La gestion des groupes se fait principalement depuis la page d’accueil. Pour c
 
 Pour importer un formulaire, cliquez sur le bouton “Importer” et sélectionnez une archive zip contenant des formulaires au format JSON compatible. Pour exporter un formulaire, utilisez le bouton “Exporter” associé à chaque formulaire: vous pouvez choisir d’exporter uniquement la structure ou d’inclure les réponses.
 
+Lors d'un import, le formulaire reçoit un ID qui n'est pas déjà utilisé, et les ID de ses composants sont conservés. Si le même formulaire est importé plusieurs fois, les titres sont numérotés : « titre », « titre (1) », « titre (2) », etc.
+
 ### La page de création et de modification de formulaires
 
 La page de création de formulaires permet de construire un formulaire en ajoutant les composants (ou widgets) nécessaires. Elle est composée de quatre parties :
@@ -94,6 +96,9 @@ On accède à cette page lorsqu’on choisit de modifier un formulaire. Elle pr�
 La figure ci-après est une capture d’écran de la page de modification de formulaires.
 
 ![alt text](<Guide Images/page_modif.png>)
+
+#### Enregistrement
+Après un clic sur **Enregistrer** (nouveau formulaire) ou **Mettre à jour** (formulaire existant), la page d’accueil s’affiche avec un message de confirmation. Pour continuer à modifier le formulaire, rouvrez-le avec **Modifier**.
 
 ### La page de consultation de formulaires (vue de l’expérimentateur)
 
